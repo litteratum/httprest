@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Added
+  * `HTTPClient.request`, `API._request`: optional `timeout` parameter. It overrides the client's default timeout for a single request
+  * `FakeHTTPClient`: the request `timeout` is added to the history when provided
+  * `HTTPConnectTimeoutError` and `HTTPReadTimeoutError`: subclasses of `HTTPTimeoutError`. Raised by `RequestsHTTPClient` and `UrllibHTTPClient`
+
+### Fixed
+  * `RequestsHTTPClient`: a timeout while reading the response body, or after the retries of a custom session are exhausted, was raised as `HTTPRequestError`. Now it is `HTTPReadTimeoutError`
+  * `RequestsHTTPClient`: connection errors (including SSL and proxy errors) were raised as `HTTPRequestError`. Now they are `HTTPConnectionError`
+  * `UrllibHTTPClient`: a connect timeout was raised as `HTTPRequestError`. Now it is `HTTPConnectTimeoutError`
+
+### Changed
+  * `HTTPClient._request` now accepts the `timeout` to use for the request. **Warning**: backwards incompatible change for custom HTTP clients: `_request` must accept the `timeout` parameter
+  * `Timeout` is now a frozen dataclass: instances are comparable and can't be modified. **Warning**: backwards incompatible change
 
 
 ## [0.4.4] - 2026-06-26

@@ -29,6 +29,28 @@ The library exposes an `HTTPClient` interface and provides two implementations f
   1. `http.urllib_client.UrllibHTTPClient`: the default implementation, uses the `urllib` library under the hood
   2. `http.requests_client.RequestsHTTPClient`: uses the `requests` library under the hood
 
+### Timeouts
+A default timeout may be set for the HTTP client and overridden for a single request:
+```python
+from httprest import API
+from httprest.http import Timeout
+from httprest.http.urllib_client import UrllibHTTPClient
+
+class MyAPI(API):
+    def slow_operation(self):
+        # this request only: 60 seconds instead of the default 5
+        return self._request("GET", "/slow", timeout=Timeout(read=60))
+
+api = MyAPI("http://api.com", http_client=UrllibHTTPClient(Timeout(read=5)))
+```
+
+The per-request timeout replaces the default one as a whole: the values are not merged.
+Pass `Timeout()` to perform a request without a timeout.
+
+When a request times out, `HTTPConnectTimeoutError` or `HTTPReadTimeoutError` from `http.errors` is raised. Both are subclasses of `HTTPTimeoutError`.
+
+**Note**: `urllib` supports a single timeout, so `UrllibHTTPClient` uses the `read` value both for connecting and reading and ignores `connect`.
+
 ### Custom HTTP client
 ```python
 from httprest.http import HTTPClient, HTTPResponse
@@ -36,6 +58,8 @@ from httprest.http import HTTPClient, HTTPResponse
 class MyHTTPClient(HTTPClient):
     def _request(...) -> HTTPResponse
 ```
+
+`_request` receives the `timeout` to use for the request: the per-request one or, if it was not provided, the client's default one.
 
 And then you simply use it in the API client:
 ```python

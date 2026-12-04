@@ -15,6 +15,10 @@ class HTTPClient(ABC):
     """Base HTTP client."""
 
     def __init__(self, timeout: Optional[Timeout] = None) -> None:
+        """Init client.
+
+        :param timeout: default timeout. May be overridden per request
+        """
         self._timeout = timeout
 
     @abstractmethod
@@ -26,6 +30,7 @@ class HTTPClient(ABC):
         json: Optional[dict] = None,
         headers: Optional[dict] = None,
         cert: Optional[ClientCertificate] = None,
+        timeout: Optional[Timeout] = None,
     ) -> HTTPResponse:
         # pylint: disable=too-many-arguments
         """Perform request.
@@ -34,6 +39,10 @@ class HTTPClient(ABC):
         as `HTTPRequestError`.
 
         Headers may be extended if necessary.
+
+        `timeout` is the timeout to use for this request: the one passed to
+        `request` or, if it was not passed, the client's default one. `None`
+        means "no timeout".
 
         .. warning:: there is no unified handling for `cert`. The client must
           raise NotImplementedError if client side certificates are not
@@ -50,6 +59,7 @@ class HTTPClient(ABC):
         params: Optional[dict] = None,
         auth: Optional[BaseAuth] = None,
         cert: Optional[ClientCertificate] = None,
+        timeout: Optional[Timeout] = None,
     ) -> HTTPResponse:
         # pylint: disable=too-many-arguments
         """Perform HTTP request with a given HTTP method.
@@ -64,6 +74,9 @@ class HTTPClient(ABC):
         :param auth: authorization to use. If provided, the headers will be
           extended
         :param cert: client side certificate
+        :param timeout: timeout for this request. If provided, it replaces
+          the client's default timeout as a whole (the values are not merged).
+          Pass `Timeout()` to perform the request without a timeout
         """
         logging.info("%s %s", method.upper(), url)
         if auth:
@@ -71,5 +84,11 @@ class HTTPClient(ABC):
         if params:
             url = f"{url}?{urlencode(params)}"
         return self._request(
-            method, url, data, json, headers=headers, cert=cert
+            method,
+            url,
+            data,
+            json,
+            headers=headers,
+            cert=cert,
+            timeout=timeout if timeout is not None else self._timeout,
         )

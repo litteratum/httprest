@@ -6,6 +6,7 @@ from typing import Union as _Union
 
 from httprest.http import HTTPClient as _HTTPClient
 from httprest.http import HTTPResponse as _HTTPResponse
+from httprest.http import Timeout as _Timeout
 from httprest.http.auth import BaseAuth as _BaseAuth
 from httprest.http.cert import ClientCertificate as _ClientCertificate
 from httprest.http.urllib_client import UrllibHTTPClient as _UrllibHTTPClient
@@ -39,6 +40,7 @@ class API:
         params: _Optional[dict] = None,
         auth: _Optional[_BaseAuth] = None,
         cert: _Optional[_ClientCertificate] = None,
+        timeout: _Optional[_Timeout] = None,
     ) -> _HTTPResponse:
         # pylint: disable=too-many-arguments
         """Make API request.
@@ -56,6 +58,7 @@ class API:
             params=params,
             auth=auth,
             cert=cert,
+            timeout=timeout,
         )
 
     def _build_url(self, endpoint: _Optional[str]) -> str:

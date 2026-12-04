@@ -7,6 +7,7 @@ from httprest.http.base import HTTPResponse
 from .base import HTTPClient
 from .cert import ClientCertificate
 from .errors import HTTPTimeoutError
+from .timeout import Timeout as _Timeout
 
 
 class FakeHTTPClient(HTTPClient):
@@ -15,7 +16,7 @@ class FakeHTTPClient(HTTPClient):
     def __init__(
         self, responses: Optional[List[Union[Exception, HTTPResponse]]] = None
     ) -> None:
-        # pylint:disable=super-init-not-called
+        super().__init__()
         self.history: List[Dict[str, Optional[Any]]] = []
         self._responses = responses
 
@@ -27,6 +28,7 @@ class FakeHTTPClient(HTTPClient):
         json: Optional[dict] = None,
         headers: Optional[dict] = None,
         cert: Optional[ClientCertificate] = None,
+        timeout: Optional[_Timeout] = None,
     ) -> HTTPResponse:
         # pylint:disable=too-many-arguments
         entry: dict = {
@@ -43,6 +45,8 @@ class FakeHTTPClient(HTTPClient):
             entry["headers"] = headers
         if cert is not None:
             entry["cert"] = cert
+        if timeout is not None:
+            entry["timeout"] = timeout
 
         self.history.append(entry)
         if not self._responses:

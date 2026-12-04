@@ -13,6 +13,14 @@ class HTTPTimeoutError(HTTPRequestError):
     """HTTP request timed out."""
 
 
+class HTTPConnectTimeoutError(HTTPTimeoutError):
+    """Timed out while connecting to the server."""
+
+
+class HTTPReadTimeoutError(HTTPTimeoutError):
+    """Timed out while waiting for the server to send data."""
+
+
 class HTTPInvalidResponseError(HTTPRequestError):
     """HTTP response is invalid."""
 
