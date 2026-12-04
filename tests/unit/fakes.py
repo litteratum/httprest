@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from httprest import API
-from httprest.http import HTTPResponse
+from httprest.http import HTTPResponse, Timeout
 from httprest.http.fake_client import FakeHTTPClient
 
 
@@ -12,11 +12,17 @@ class _TestAPI(API):
     """API client for tests."""
 
     def make_call(
-        self, endpoint: Optional[str] = "/example/endpoint/"
+        self,
+        endpoint: Optional[str] = "/example/endpoint/",
+        timeout: Optional[Timeout] = None,
     ) -> HTTPResponse:
         """Make API call."""
         return self._request(
-            "POST", endpoint, json={"k": "v"}, headers={"h": "v"}
+            "POST",
+            endpoint,
+            json={"k": "v"},
+            headers={"h": "v"},
+            timeout=timeout,
         )
 
 

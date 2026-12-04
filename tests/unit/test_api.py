@@ -4,7 +4,7 @@ import typing
 
 import pytest
 
-from httprest.http import HTTPResponse
+from httprest.http import HTTPResponse, Timeout
 
 from .fakes import FakeHTTPClient, build_api
 
@@ -24,6 +24,29 @@ def test_api_call():
             "json": {"k": "v"},
             "method": "POST",
             "url": "http://fake.com/example/endpoint/",
+        },
+    ]
+
+
+def test_api_call_with_timeout():
+    """Test API call with a per-request timeout.
+
+    The timeout must be passed to the HTTP client.
+    """
+    comps = build_api(
+        base_url="http://fake.com/",
+        http_client=FakeHTTPClient(responses=[HTTPResponse(200, b"", {})]),
+    )
+    comps.api.make_call(timeout=Timeout(connect=1, read=2))
+
+    assert comps.http_client.history == [
+        {
+            "_method": "_request",
+            "headers": {"h": "v"},
+            "json": {"k": "v"},
+            "method": "POST",
+            "url": "http://fake.com/example/endpoint/",
+            "timeout": Timeout(connect=1, read=2),
         },
     ]
 

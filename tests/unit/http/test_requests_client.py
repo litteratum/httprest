@@ -1,5 +1,7 @@
 """Tests for the `requests` HTTP client."""
 
+from typing import Optional, Tuple
+
 import pytest
 import requests
 import responses
@@ -7,6 +9,7 @@ from responses import matchers
 
 from httprest.http.errors import HTTPTimeoutError
 from httprest.http.requests_client import RequestsHTTPClient
+from httprest.http.timeout import Timeout
 
 
 @responses.activate
@@ -45,6 +48,44 @@ def test_post_json_timeout():
 
     with pytest.raises(HTTPTimeoutError):
         RequestsHTTPClient().request("post", "https://example.com", json={})
+
+
+@pytest.mark.parametrize(
+    ["default", "per_request", "expected"],
+    [
+        pytest.param(None, None, None, id="no timeout"),
+        pytest.param(Timeout(1, 2), None, (1, 2), id="default"),
+        pytest.param(None, Timeout(3, 4), (3, 4), id="per-request only"),
+        pytest.param(
+            Timeout(1, 2), Timeout(3, 4), (3, 4), id="per-request wins"
+        ),
+        pytest.param(
+            Timeout(1, 2), Timeout(read=4), (None, 4), id="not merged"
+        ),
+        pytest.param(
+            Timeout(1, 2), Timeout(), (None, None), id="timeout disabled"
+        ),
+    ],
+)
+def test_timeout(
+    default: Optional[Timeout],
+    per_request: Optional[Timeout],
+    expected: Optional[Tuple[Optional[float], Optional[float]]],
+):
+    """Test which timeout is used for the request.
+
+    The per-request timeout must replace the default one as a whole.
+    The request is only matched if `requests` gets the expected timeout.
+    """
+    with responses.RequestsMock() as mock:
+        mock.get(
+            "https://example.com",
+            match=[matchers.request_kwargs_matcher({"timeout": expected})],
+        )
+        response = RequestsHTTPClient(default).request(
+            "get", "https://example.com", timeout=per_request
+        )
+    assert response.status_code == 200
 
 
 @responses.activate

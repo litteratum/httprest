@@ -41,6 +41,7 @@ class RequestsHTTPClient(HTTPClient):
         json: Optional[dict] = None,
         headers: Optional[dict] = None,
         cert: Optional[ClientCertificate] = None,
+        timeout: Optional[Timeout] = None,
     ) -> HTTPResponse:
         # pylint: disable=too-many-arguments
         client_cert = None
@@ -58,8 +59,8 @@ class RequestsHTTPClient(HTTPClient):
                 data=data,
                 json=json,
                 timeout=(
-                    (self._timeout.connect, self._timeout.read)
-                    if self._timeout
+                    (timeout.connect, timeout.read)
+                    if timeout is not None
                     else None
                 ),
                 headers=headers,

@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from typing import Iterator, Optional
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from httprest.http.auth import BasicAuth
 from httprest.http.timeout import Timeout
 from httprest.http.urllib_client import UrllibHTTPClient
@@ -91,6 +93,40 @@ def test_json_request():
         method="GET",
     )
     comps.urllib_request.urlopen.assert_called_once_with("mocked", timeout=2)
+
+
+@pytest.mark.parametrize(
+    ["default", "per_request", "expected"],
+    [
+        pytest.param(None, None, None, id="no timeout"),
+        pytest.param(Timeout(read=2), None, 2, id="default"),
+        pytest.param(None, Timeout(read=4), 4, id="per-request only"),
+        pytest.param(
+            Timeout(read=2), Timeout(read=4), 4, id="per-request wins"
+        ),
+        pytest.param(Timeout(read=2), Timeout(), None, id="timeout disabled"),
+    ],
+)
+def test_timeout(
+    default: Optional[Timeout],
+    per_request: Optional[Timeout],
+    expected: Optional[float],
+):
+    """Test which timeout is used for the request.
+
+    The per-request timeout must replace the default one as a whole.
+    """
+    with patched_client(default) as comps:
+        comps.urllib_request.Request.return_value = "mocked"
+
+        resp = comps.client.request(
+            "get", "http://example.com", timeout=per_request
+        )
+        assert resp.status_code == 200
+
+    comps.urllib_request.urlopen.assert_called_once_with(
+        "mocked", timeout=expected
+    )
 
 
 def test_empty_json_object():

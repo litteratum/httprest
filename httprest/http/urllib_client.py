@@ -11,6 +11,7 @@ from httprest.http import errors as _errors
 
 from .base import HTTPClient, HTTPResponse
 from .cert import ClientCertificate
+from .timeout import Timeout as _Timeout
 
 
 class UrllibHTTPClient(HTTPClient):
@@ -25,6 +26,7 @@ class UrllibHTTPClient(HTTPClient):
         json: Optional[dict] = None,
         headers: Optional[dict] = None,
         cert: Optional[ClientCertificate] = None,
+        timeout: Optional[_Timeout] = None,
     ) -> HTTPResponse:
         headers = headers or {}
 
@@ -45,7 +47,7 @@ class UrllibHTTPClient(HTTPClient):
                     headers=headers,
                     method=method.upper(),
                 ),
-                timeout=self._timeout.read if self._timeout else None,
+                timeout=timeout.read if timeout is not None else None,
             ) as response:
                 return HTTPResponse(
                     response.status, response.read(), dict(response.headers)
