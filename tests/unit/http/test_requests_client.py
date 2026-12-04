@@ -1,15 +1,26 @@
 """Tests for the `requests` HTTP client."""
 
-from typing import Optional, Tuple
+from typing import Optional, Tuple, Type
 
 import pytest
 import requests
 import responses
 from responses import matchers
+from urllib3 import exceptions as urllib3_exceptions
 
-from httprest.http.errors import HTTPTimeoutError
+from httprest.http.errors import (
+    HTTPConnectionError,
+    HTTPConnectTimeoutError,
+    HTTPReadTimeoutError,
+    HTTPRequestError,
+    HTTPTimeoutError,
+)
 from httprest.http.requests_client import RequestsHTTPClient
 from httprest.http.timeout import Timeout
+
+_URLLIB3_READ_TIMEOUT = urllib3_exceptions.ReadTimeoutError(
+    None, "/", "Read timed out."  # type: ignore[arg-type]
+)
 
 
 @responses.activate
@@ -48,6 +59,91 @@ def test_post_json_timeout():
 
     with pytest.raises(HTTPTimeoutError):
         RequestsHTTPClient().request("post", "https://example.com", json={})
+
+
+@pytest.mark.parametrize(
+    ["requests_error", "expected"],
+    [
+        pytest.param(
+            requests.ConnectTimeout(), HTTPConnectTimeoutError, id="connect"
+        ),
+        pytest.param(requests.ReadTimeout(), HTTPReadTimeoutError, id="read"),
+        pytest.param(
+            requests.ConnectionError(_URLLIB3_READ_TIMEOUT),
+            HTTPReadTimeoutError,
+            id="read, response body",
+        ),
+        pytest.param(
+            requests.ConnectionError(
+                urllib3_exceptions.MaxRetryError(
+                    None, "/", _URLLIB3_READ_TIMEOUT  # type: ignore[arg-type]
+                )
+            ),
+            HTTPReadTimeoutError,
+            id="read, retries exhausted",
+        ),
+        pytest.param(requests.Timeout(), HTTPTimeoutError, id="unspecified"),
+    ],
+)
+def test_timeout_error(
+    requests_error: requests.RequestException,
+    expected: Type[HTTPTimeoutError],
+):
+    """Test which timeout error is raised.
+
+    Every one of them must be an `HTTPTimeoutError`.
+    """
+    with responses.RequestsMock() as mock:
+        mock.get("https://example.com", body=requests_error)
+        with pytest.raises(HTTPTimeoutError) as exc_info:
+            RequestsHTTPClient().request("get", "https://example.com")
+    assert exc_info.type is expected
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(requests.ConnectionError("refused"), id="no cause"),
+        pytest.param(
+            requests.ConnectionError(
+                urllib3_exceptions.ProtocolError("Connection aborted.")
+            ),
+            id="other cause",
+        ),
+        pytest.param(
+            requests.ConnectionError(
+                urllib3_exceptions.MaxRetryError(
+                    None, "/", None  # type: ignore[arg-type]
+                )
+            ),
+            id="retries exhausted, other cause",
+        ),
+        pytest.param(requests.ConnectionError(), id="no args"),
+        pytest.param(requests.exceptions.SSLError("bad cert"), id="ssl"),
+        pytest.param(requests.exceptions.ProxyError("no proxy"), id="proxy"),
+        pytest.param(ConnectionResetError("reset"), id="builtin"),
+    ],
+)
+def test_connection_error(error: Exception):
+    """Test that a connection error is raised as such.
+
+    It must not be reported as a timeout.
+    """
+    with responses.RequestsMock() as mock:
+        mock.get("https://example.com", body=error)
+        with pytest.raises(HTTPConnectionError) as exc_info:
+            RequestsHTTPClient().request("get", "https://example.com")
+    assert exc_info.type is HTTPConnectionError
+
+
+@responses.activate
+def test_other_request_error():
+    """Test an error which is neither a timeout nor a connection error."""
+    responses.get("https://example.com", body=requests.TooManyRedirects())
+
+    with pytest.raises(HTTPRequestError) as exc_info:
+        RequestsHTTPClient().request("get", "https://example.com")
+    assert exc_info.type is HTTPRequestError
 
 
 @pytest.mark.parametrize(

@@ -4,12 +4,29 @@ from types import ModuleType
 from typing import Optional, Union
 
 import requests
+from urllib3 import exceptions as _urllib3_exceptions
 
 from httprest.http import errors as _errors
 
 from .base import HTTPClient, HTTPResponse
 from .cert import ClientCertificate
 from .timeout import Timeout
+
+
+def _is_read_timeout(exc: requests.ConnectionError) -> bool:
+    """Tell whether the connection error is actually a read timeout.
+
+    `requests` raises `ReadTimeout` only when the timeout happens while
+    waiting for the response. `ConnectionError` wrapping the `urllib3` read
+    timeout is raised when it happens:
+
+    * while reading the response body, or
+    * after the retries of a session configured with them are exhausted
+    """
+    cause = exc.args[0] if exc.args else None
+    if isinstance(cause, _urllib3_exceptions.MaxRetryError):
+        cause = cause.reason
+    return isinstance(cause, _urllib3_exceptions.ReadTimeoutError)
 
 
 class RequestsHTTPClient(HTTPClient):
@@ -66,10 +83,20 @@ class RequestsHTTPClient(HTTPClient):
                 headers=headers,
                 cert=client_cert,
             )
-        except ConnectionError as exc:
-            raise _errors.HTTPConnectionError(exc) from exc
+        except requests.ConnectTimeout as exc:
+            raise _errors.HTTPConnectTimeoutError(exc) from exc
+        except requests.ReadTimeout as exc:
+            raise _errors.HTTPReadTimeoutError(exc) from exc
         except requests.Timeout as exc:
             raise _errors.HTTPTimeoutError(exc) from exc
+        except requests.ConnectionError as exc:
+            if _is_read_timeout(exc):
+                raise _errors.HTTPReadTimeoutError(exc) from exc
+            raise _errors.HTTPConnectionError(exc) from exc
+        except ConnectionError as exc:
+            # the builtin one: not raised by `requests` itself, but may be
+            # raised by a custom transport adapter of the requester
+            raise _errors.HTTPConnectionError(exc) from exc
         except requests.RequestException as exc:
             raise _errors.HTTPRequestError(exc) from exc
 

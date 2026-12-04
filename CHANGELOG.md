@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
   * `HTTPClient.request`, `API._request`: optional `timeout` parameter. It overrides the client's default timeout for a single request
   * `FakeHTTPClient`: the request `timeout` is added to the history when provided
+  * `HTTPConnectTimeoutError` and `HTTPReadTimeoutError`: subclasses of `HTTPTimeoutError`. Raised by `RequestsHTTPClient`
+
+### Fixed
+  * `RequestsHTTPClient`: a timeout while reading the response body, or after the retries of a custom session are exhausted, was raised as `HTTPRequestError`. Now it is `HTTPReadTimeoutError`
+  * `RequestsHTTPClient`: connection errors (including SSL and proxy errors) were raised as `HTTPRequestError`. Now they are `HTTPConnectionError`
 
 ### Changed
   * `HTTPClient._request` now accepts the `timeout` to use for the request. **Warning**: backwards incompatible change for custom HTTP clients: `_request` must accept the `timeout` parameter
