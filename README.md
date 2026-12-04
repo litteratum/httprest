@@ -47,6 +47,10 @@ api = MyAPI("http://api.com", http_client=UrllibHTTPClient(Timeout(read=5)))
 The per-request timeout replaces the default one as a whole: the values are not merged.
 Pass `Timeout()` to perform a request without a timeout.
 
+When a request times out, `HTTPConnectTimeoutError` or `HTTPReadTimeoutError` from `http.errors` is raised. Both are subclasses of `HTTPTimeoutError`.
+
+**Note**: `urllib` supports a single timeout, so `UrllibHTTPClient` uses the `read` value both for connecting and reading and ignores `connect`.
+
 ### Custom HTTP client
 ```python
 from httprest.http import HTTPClient, HTTPResponse

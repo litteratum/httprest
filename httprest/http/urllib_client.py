@@ -15,7 +15,11 @@ from .timeout import Timeout as _Timeout
 
 
 class UrllibHTTPClient(HTTPClient):
-    """`urllib` HTTP client."""
+    """`urllib` HTTP client.
+
+    `urllib` supports a single timeout: `Timeout.read` is used both for
+    connecting and reading, `Timeout.connect` is ignored.
+    """
 
     # pylint: disable=too-many-arguments
     def _request(
@@ -55,12 +59,17 @@ class UrllibHTTPClient(HTTPClient):
         except ConnectionError as exc:
             raise _errors.HTTPConnectionError(exc) from exc
         except TimeoutError as exc:
-            raise _errors.HTTPTimeoutError(exc) from exc
+            # not wrapped by `urllib`: timed out after the request was sent
+            raise _errors.HTTPReadTimeoutError(exc) from exc
         except urllib.error.HTTPError as exc:
             return HTTPResponse(
                 exc.status or 500, exc.read(), dict(exc.headers)
             )
         except urllib.error.URLError as exc:
+            # raised by `urllib` for the errors of connecting to the server
+            # and sending the request
+            if isinstance(exc.reason, TimeoutError):
+                raise _errors.HTTPConnectTimeoutError(exc) from exc
             raise _errors.HTTPRequestError(exc) from exc
 
     def __str__(self) -> str:
