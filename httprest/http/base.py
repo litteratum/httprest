@@ -10,6 +10,8 @@ from .cert import ClientCertificate
 from .response import HTTPResponse
 from .timeout import Timeout
 
+_logger = logging.getLogger(__name__)
+
 
 class HTTPClient(ABC):
     """Base HTTP client."""
@@ -78,7 +80,7 @@ class HTTPClient(ABC):
           the client's default timeout as a whole (the values are not merged).
           Pass `Timeout()` to perform the request without a timeout
         """
-        logging.info("%s %s", method.upper(), url)
+        _logger.debug("%s %s", method.upper(), url)
         if auth:
             headers = auth.apply(headers or {})
         if params:

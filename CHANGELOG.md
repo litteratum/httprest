@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Changed
+  * `HTTPClient.request` logs the request (`METHOD url`) at `DEBUG` with the `httprest.http.base` logger. It was logged at `INFO` with the root logger. **Warning**: the line is not logged at `INFO` anymore. To get it back, set the level of the `httprest` logger to `DEBUG`
+
+### Fixed
+  * Now the library does not touch the logging configuration
 
 
 ## [0.5.0] - 2026-12-04

@@ -79,3 +79,12 @@ api.operation()
 # assert your expectations here
 assert http_client.history == [...]
 ```
+
+## Logging
+The library logs every request as `METHOD url` at `DEBUG` with the `httprest.http.base` logger.
+It does not configure logging. To see the line, set the level of the `httprest` logger in the application:
+```python
+import logging
+
+logging.getLogger("httprest").setLevel(logging.DEBUG)
+```
